@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OurHealth Monitoring System – Demo</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f7fa;--card:#fff;--text:#1b2733;--muted:#5d6b7a;--line:#dde3ea;--brand:#0f7b6c;--brand-t:#fff;--warn:#b45309;--bad:#b42318;--ok:#0f7b6c;--chip:#e7f3f1}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18222b;--text:#e6edf3;--muted:#98a6b3;--line:#2a3743;--brand:#33b5a2;--brand-t:#06211d;--warn:#f0a95a;--bad:#ff8a80;--ok:#4cc9b4;--chip:#183530;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#18222b;--text:#e6edf3;--muted:#98a6b3;--line:#2a3743;--brand:#33b5a2;--brand-t:#06211d;--warn:#f0a95a;--bad:#ff8a80;--ok:#4cc9b4;--chip:#183530;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px;margin:0}h1 span{color:var(--brand)}
+h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button,select,input{font:inherit;color:var(--text)}
+.tab,.btn{border:1px solid var(--line);background:var(--card);padding:7px 12px;border-radius:8px;cursor:pointer}
+.tab.on,.btn.pri{background:var(--brand);color:var(--brand-t);border-color:var(--brand)}
+.btn.sm{padding:3px 8px;font-size:13px}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--chip);border-radius:10px;padding:10px}.stat b{display:block;font-size:24px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:720px}td .row{flex-wrap:nowrap;white-space:nowrap}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600}
+.pill{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--chip)}
+.Cancelled{color:var(--bad)}.Completed{color:var(--ok)}.Checked-in{color:var(--warn)}
+.msg{padding:8px 10px;border-radius:8px;margin-top:10px;font-size:14px;background:var(--chip)}
+.msg.err{color:var(--bad)}
+.lock{color:var(--muted);font-style:italic}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1><span>Our</span>Health Monitoring System</h1><div class="sub">A smarter way to manage clinic operations</div></div>
+  <div style="min-width:210px"><label for="role">Signed in as</label>
+    <select id="role"><option value="admin">Clinic Administrator</option><option value="staff">Healthcare Staff</option></select></div>
+</header>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+</div>
+<script>
+const today = new Date().toISOString().slice(0,10);
+const providers = ["Dr. Lopez","Dr. Patel","Nurse Kim"];
+const patients = [
+  {id:1,name:"Ana Torres",phone:"305-555-0101",notes:"Allergy: penicillin"},
+  {id:2,name:"Ben Carter",phone:"305-555-0102",notes:"Hypertension follow-up"},
+  {id:3,name:"Chloe Nguyen",phone:"305-555-0103",notes:"Annual physical"},
+  {id:4,name:"David Ruiz",phone:"305-555-0104",notes:"Diabetes monitoring"},
+  {id:5,name:"Elena Smith",phone:"305-555-0105",notes:"Post-surgery check"}];
+let appts = [
+  {id:1,pid:1,prov:"Dr. Lopez",date:today,time:"09:00",reason:"Allergy review",status:"Scheduled"},
+  {id:2,pid:2,prov:"Dr. Patel",date:today,time:"09:30",reason:"Blood pressure check",status:"Checked-in"},
+  {id:3,pid:3,prov:"Nurse Kim",date:today,time:"10:00",reason:"Annual physical",status:"Scheduled"},
+  {id:4,pid:4,prov:"Dr. Lopez",date:today,time:"11:00",reason:"Glucose monitoring",status:"Completed"}];
+let nextId = 5, tab = "dash", msg = null, lastBackup = Date.now() - 5*3600*1000, reportText = "";
+const $ = s => document.querySelector(s);
+const role = () => $("#role").value;
+const pname = id => patients.find(p => p.id === id).name;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function tabs(){
+  const t = [["dash","Dashboard"],["appts","Appointments"],["pts","Patients"],["rep","Report & Backup"]];
+  $("#tabs").innerHTML = t.map(([k,l]) => `<button class="tab ${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {tab=b.dataset.t;msg=null;render();});
+}
+function sorted(){return [...appts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));}
+function counts(){const c={Scheduled:0,"Checked-in":0,Completed:0,Cancelled:0};appts.forEach(a=>c[a.status]++);return c;}
+
+function dash(){
+  const c = counts(), next = sorted().filter(a=>a.status==="Scheduled"||a.status==="Checked-in").slice(0,3);
+  return `<div class="card"><h2>Today at the clinic</h2><div class="grid">
+    ${Object.entries(c).map(([k,v])=>`<div class="stat"><b>${v}</b>${k}</div>`).join("")}</div></div>
+  <div class="card"><h2>Up next</h2>${next.length?next.map(a=>`<div>${a.time} · ${esc(pname(a.pid))} with ${esc(a.prov)} <span class="sub">(${esc(a.reason)})</span></div>`).join(""):'<span class="sub">Nothing pending.</span>'}</div>`;
+}
+function apptsView(){
+  const opts = patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  const popts = providers.map(p=>`<option>${p}</option>`).join("");
+  const rows = sorted().map(a=>`<tr><td>${a.date===today?"Today":a.date}</td><td>${a.time}</td><td>${esc(pname(a.pid))}</td><td>${esc(a.prov)}</td><td>${esc(a.reason)}</td>
+    <td><span class="pill ${a.status}">${a.status}</span></td>
+    <td><div class="row">${a.status==="Scheduled"?`<button class="btn sm" data-a="in" data-id="${a.id}">Check in</button>`:""}
+    ${a.status==="Checked-in"?`<button class="btn sm" data-a="done" data-id="${a.id}">Complete</button>`:""}
+    ${a.status==="Scheduled"||a.status==="Checked-in"?`<button class="btn sm" data-a="x" data-id="${a.id}">Cancel</button>`:""}</div></td></tr>`).join("");
+  return `<div class="card"><h2>Book an appointment</h2>
+    <div class="grid">
+      <div><label for="fp">Patient</label><select id="fp">${opts}</select></div>
+      <div><label for="fv">Provider</label><select id="fv">${popts}</select></div>
+      <div><label for="fd">Date</label><input id="fd" type="date" value="${today}"></div>
+      <div><label for="ft">Time</label><input id="ft" type="time" value="09:00"></div>
+      <div><label for="fr">Reason</label><input id="fr" placeholder="Reason for visit"></div>
+    </div><div style="margin-top:10px"><button class="btn pri" id="book">Book appointment</button></div>
+    ${msg?`<div class="msg ${msg.err?"err":""}">${esc(msg.t)}</div>`:""}</div>
+  <div class="card"><h2>Schedule</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Provider</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function ptsView(){
+  const adm = role()==="admin";
+  const rows = patients.map(p=>`<tr><td>${esc(p.name)}</td><td>${adm?p.phone:'<span class="lock">Restricted</span>'}</td><td>${adm?esc(p.notes):'<span class="lock">Restricted</span>'}</td></tr>`).join("");
+  return `<div class="card"><h2>Patient directory</h2>
+    <div class="msg ${adm?"":"err"}">${adm?"Administrator access: full patient details visible.":"Healthcare Staff access: contact details and medical notes are hidden to protect patient privacy."}</div>
+    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Name</th><th>Phone</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function repView(){
+  const adm = role()==="admin", hrs = Math.floor((Date.now()-lastBackup)/3600000), ok = hrs < 24;
+  return `<div class="card"><h2>Automated report</h2>
+    <button class="btn pri" id="gen">Generate daily report</button>
+    <div style="margin-top:10px">${reportText?`<pre>${esc(reportText)}</pre>`:'<span class="sub">No report generated yet.</span>'}</div></div>
+  <div class="card"><h2>Data backup (goal: at least once every 24 hours)</h2>
+    <div>Last backup: <b>${hrs} hour${hrs===1?"":"s"} ago</b> · Status: <b class="${ok?"Completed":"Cancelled"}">${ok?"On schedule":"Overdue"}</b></div>
+    ${adm?`<div style="margin-top:10px"><button class="btn" id="bk">Run backup now</button></div>`:'<div class="msg err">Only administrators can run backups.</div>'}
+    ${msg&&tab==="rep"?`<div class="msg">${esc(msg.t)}</div>`:""}</div>`;
+}
+function render(){
+  tabs();
+  $("#view").innerHTML = ({dash,appts:apptsView,pts:ptsView,rep:repView})[tab]();
+  const b = $("#book"); if(b) b.onclick = book;
+  document.querySelectorAll("[data-a]").forEach(x => x.onclick = () => {
+    const a = appts.find(q=>q.id==x.dataset.id);
+    a.status = {in:"Checked-in",done:"Completed",x:"Cancelled"}[x.dataset.a]; msg=null; render();});
+  const g = $("#gen"); if(g) g.onclick = () => {
+    const c = counts(), byP = providers.map(p=>`  ${p}: ${appts.filter(a=>a.prov===p&&a.status!=="Cancelled").length}`).join("\n");
+    reportText = `OurHealth daily report – ${today}\nTotal appointments: ${appts.length}\nScheduled: ${c.Scheduled} | Checked in: ${c["Checked-in"]} | Completed: ${c.Completed} | Cancelled: ${c.Cancelled}\nActive appointments per provider:\n${byP}\nGenerated at ${new Date().toLocaleTimeString()}`; render();};
+  const k = $("#bk"); if(k) k.onclick = () => {lastBackup=Date.now();msg={t:"Backup completed at "+new Date().toLocaleTimeString()+"."};render();};
+}
+function book(){
+  const pid=+$("#fp").value, prov=$("#fv").value, date=$("#fd").value, time=$("#ft").value, reason=$("#fr").value.trim();
+  if(!date||!time||!reason){msg={t:"Please fill in date, time and reason.",err:true};return render();}
+  const clash = appts.find(a=>a.prov===prov&&a.date===date&&a.time===time&&a.status!=="Cancelled");
+  if(clash){msg={t:`Conflict: ${prov} already has ${pname(clash.pid)} at ${time}. Choose another time.`,err:true};return render();}
+  appts.push({id:nextId++,pid,prov,date,time,reason,status:"Scheduled"});
+  msg={t:`Booked ${pname(pid)} with ${prov} at ${time}.`};render();
+}
+$("#role").onchange = () => {msg=null;render();};
+render();
+</script>
+</body>
+</html>
