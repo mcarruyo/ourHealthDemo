@@ -18,11 +18,13 @@ The prototype blocks double-booking. If a provider already has an appointment at
 
 ### Role-based access (security)
 Use the Signed in as dropdown to switch roles:
+
 **Clinic Administrator Capabilities:**
 - Book and manage appointments
 - See patient phone numbers and medical notes
 - Run a data backup
 - Generate the daily report
+
 **Healthcare Staff:**
 - Book and manage appointments 
 - Generate the daily report
