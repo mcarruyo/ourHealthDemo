@@ -28,8 +28,8 @@ Use the Signed in as dropdown to switch roles:
 - Generate the daily report
 
 ### Report and backup
-- Daily report: total appointments, counts by status, and active appointments per provider, with a generation time.
-- Backup: shows hours since the last backup and whether it is On schedule or Overdue (the goal is at least once every 24 hours). Administrators can press Run backup now.
+- **Daily report:** total appointments, counts by status, and active appointments per provider, with a generation time.
+- **Backup:** shows hours since the last backup and whether it is On schedule or Overdue (the goal is at least once every 24 hours). Administrators can press Run backup now.
 
 ## Demo walkthrough
 1. **Dashboard:** point out the live counts and the "Up next" list.
